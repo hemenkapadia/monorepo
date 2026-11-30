@@ -1,0 +1,46 @@
+name: Infrastructure Change Intake
+description: Lightweight web-UI intake for an infra/ change (translated into beans ticket(s); live apply remains human-gated).
+title: "[infra] "
+labels: ["intake", "infra"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Note**: Execution is tracked via **`beans`** (`.beans/`). Agents are limited to code edits, static checks
+        > , and read-only dry-runs (`terraform plan`, `ansible-playbook --check --diff`); live `apply` / playbook runs
+        > remain human-executed.
+  - type: dropdown
+    id: target
+    attributes:
+      label: Target Tool / Platform
+      options:
+        - Terraform (KVM dev)
+        - Ansible (Homelab static / dynamic)
+        - Packer
+        - Multiple / Cross-infra
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed Infrastructure Change
+      description: What needs to change and why?
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Expected Dry-Run & Verification
+      description: What static checks or dry-run outputs should confirm readiness before human apply?
+      placeholder: |
+        - pre-commit run --all-files
+        - terraform plan / ansible-playbook --check --diff
+    validations:
+      required: true
+  - type: textarea
+    id: rollback
+    attributes:
+      label: Blast Radius & Rollback Notes
+      description: Which hosts, clusters, or workspaces are affected and how to roll back if needed?
+    validations:
+      required: false

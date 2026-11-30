@@ -29,7 +29,10 @@ repos:
       - id: check-yaml
       - id: check-xml
       - id: detect-aws-credentials
+        args: ['--allow-missing-credentials']
       - id: detect-private-key
+      - id: no-commit-to-branch
+        args: ['--branch', 'main']
 
   # Pre-commit to invoke Shellcheck for scripts: https://github.com/shellcheck-py/shellcheck-py
   - repo: https://github.com/shellcheck-py/shellcheck-py
@@ -72,3 +75,29 @@ repos:
         entry: ansible-lint --project-dir infra/ansible --config infra/ansible/.ansible-lint.yml
       # - id: ansible-syntax
       #   files: ^infra/ansible/.*\.yml$
+
+  # Local hooks for beans integrity, sensitive-file protection, agent doc/skill checks, and GitHub Actions linting
+  - repo: local
+    hooks:
+      - id: beans-check
+        name: beans check
+        entry: beans check
+        language: system
+        files: ^(\.beans\.yml|\.beans/.*)$
+        pass_filenames: false
+      - id: block-sensitive-files
+        name: block sensitive and stateful files
+        entry: python3 scripts/check-sensitive-files.py
+        language: system
+      - id: check-agent-docs
+        name: validate agent skills frontmatter and markdown links
+        entry: python3 scripts/check-agent-docs.py
+        language: system
+        files: ^(\.agents/.*|docs/.*|\.github/.*|infra/AGENTS\.md|AGENTS\.md|CLAUDE\.md|README\.md)$
+        pass_filenames: false
+      - id: jactionlint-system
+        name: jactionlint (GitHub Actions & Dependabot)
+        entry: jactionlint
+        language: system
+        files: ^(\.github/workflows/.*\.ya?ml|\.github/dependabot\.ya?ml|(.*/)?action\.ya?ml)$
+        types: [yaml]

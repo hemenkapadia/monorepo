@@ -1,0 +1,15 @@
+# Default repository owner
+* @hemenkapadia
+
+# Active domains
+/infra/ @hemenkapadia
+/scripts/ @hemenkapadia
+/.agents/ @hemenkapadia
+/.beans/ @hemenkapadia
+/docs/ @hemenkapadia
+/.github/ @hemenkapadia
+
+# Future monorepo domains (uncomment when onboarded)
+# /apps/ @hemenkapadia
+# /helm/ @hemenkapadia
+# /cicd/ @hemenkapadia
