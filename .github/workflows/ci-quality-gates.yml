@@ -1,0 +1,214 @@
+name: CI Quality Gates
+
+on:
+  pull_request:
+    branches: [main]
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-convention:
+    name: Conventional PR Title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Validate PR title matches Conventional Commits with scope
+        uses: amannn/action-semantic-pull-request@e32d7e603df1aa1ba07e981f2a23455dee596825 # v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          requireScope: true
+          types: |
+            feat
+            fix
+            refactor
+            test
+            docs
+            build
+            ops
+            chore
+
+  detect-changes:
+    name: Detect Changed Domains
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      scripts: ${{ steps.filter.outputs.scripts }}
+      terraform: ${{ steps.filter.outputs.terraform }}
+      packer: ${{ steps.filter.outputs.packer }}
+      ansible: ${{ steps.filter.outputs.ansible }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Filter changed paths
+        id: filter
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
+        with:
+          filters: |
+            scripts:
+              - 'scripts/**'
+            terraform:
+              - 'infra/terraform/**'
+            packer:
+              - 'infra/packer/**'
+            ansible:
+              - 'infra/ansible/**'
+            # Future monorepo domains (enable when onboarded):
+            # apps:
+            #   - 'apps/**'
+            # helm:
+            #   - 'helm/**'
+
+  repo-hygiene:
+    name: Repo File & Secret Hygiene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pre-commit
+        run: pip install --no-cache-dir pre-commit
+
+      - name: Run generic hygiene and secret hooks
+        run: |
+          for hook in \
+            check-added-large-files \
+            check-json \
+            check-toml \
+            check-yaml \
+            check-xml \
+            detect-aws-credentials \
+            detect-private-key; do
+            pre-commit run "$hook" --all-files
+          done
+
+      - name: Run sensitive-file and agent doc/skill integrity checks
+        run: |
+          python3 scripts/check-sensitive-files.py
+          python3 scripts/check-agent-docs.py
+
+  scripts-lint:
+    name: ShellCheck (scripts/)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.scripts == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Run ShellCheck on scripts/*.sh
+        run: |
+          shopt -s globstar nullglob
+          files=(scripts/**/*.sh)
+          if [ ${#files[@]} -gt 0 ]; then
+            shellcheck "${files[@]}"
+          fi
+
+  terraform-static:
+    name: Terraform Static Checks
+    needs: detect-changes
+    if: needs.detect-changes.outputs.terraform == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_wrapper: false
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive infra/terraform
+
+      - name: Set up TFLint
+        uses: terraform-linters/setup-tflint@90f302c255ef959cbfb4bd10581afecdb7ece3e6 # v4
+
+      - name: Run TFLint
+        run: tflint --recursive --chdir=infra/terraform
+
+      - name: Run Trivy config scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'config'
+          scan-ref: 'infra/terraform'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '1'
+
+  packer-static:
+    name: Packer Static Checks
+    needs: detect-changes
+    if: needs.detect-changes.outputs.packer == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Packer
+        uses: hashicorp/setup-packer@fa751a021504237596a6075c39a86e990d17b6d9 # main
+
+      - name: Check Packer formatting (if HCL files exist)
+        run: |
+          shopt -s globstar nullglob
+          files=(infra/packer/**/*.hcl)
+          if [ ${#files[@]} -gt 0 ]; then
+            packer fmt -check -recursive infra/packer
+          else
+            echo "No Packer .hcl files found; skipping."
+          fi
+
+  ansible-static:
+    name: Ansible Lint
+    needs: detect-changes
+    if: needs.detect-changes.outputs.ansible == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+
+      - name: Install ansible-lint
+        run: pip install --no-cache-dir ansible-lint
+
+      - name: Run ansible-lint
+        run: ansible-lint --project-dir infra/ansible --config infra/ansible/.ansible-lint.yml

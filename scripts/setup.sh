@@ -53,19 +53,61 @@ if [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
     fi
 fi
 
-# Add binaries needed for terraform pre-commit hooks
+# Add binaries needed for terraform and agentic pre-commit hooks
 # jq
-download_url=$(curl -s https://api.github.com/repos/jqlang/jq/releases/latest | grep -o -E -m 1 "https://.+?-linux-amd64")
-curl -sL "${download_url}" >jq && chmod u+x jq && mv jq "${HOME}"/.local/bin
-unset download_url
+if ! command -v jq &>/dev/null; then
+    echo "jq is not installed. Installing jq..."
+    mkdir -p "${HOME}/.local/bin"
+    download_url=$(curl -sSf https://api.github.com/repos/jqlang/jq/releases/latest | grep -o -E -m 1 "https://.+?-linux-amd64")
+    curl -sSfL "${download_url}" -o jq
+    chmod u+x jq
+    mv jq "${HOME}/.local/bin"
+    unset download_url
+fi
 # tflint
-download_url="$(curl -s https://api.github.com/repos/terraform-linters/tflint/releases/latest | grep -o -E -m 1 "https://.+?_linux_amd64.zip")"
-curl -sL "${download_url}" >tflint.zip && unzip tflint.zip && rm tflint.zip && mv tflint "${HOME}"/.local/bin
-unset download_url
+if ! command -v tflint &>/dev/null; then
+    echo "tflint is not installed. Installing tflint..."
+    mkdir -p "${HOME}/.local/bin"
+    download_url="$(curl -sSf https://api.github.com/repos/terraform-linters/tflint/releases/latest | grep -o -E -m 1 "https://.+?_linux_amd64.zip")"
+    curl -sSfL "${download_url}" -o tflint.zip
+    unzip -o tflint.zip
+    rm -f tflint.zip
+    mv tflint "${HOME}/.local/bin"
+    unset download_url
+fi
 # trivy
-download_url="$(curl -s https://api.github.com/repos/aquasecurity/trivy/releases/latest | grep -o -E -i -m 1 "https://.+?/trivy_.+?_Linux-64bit.tar.gz")"
-curl -sL "${download_url}" >trivy.tar.gz && tar -xzf trivy.tar.gz trivy && rm trivy.tar.gz && mv trivy "${HOME}"/.local/bin
-unset download_url
+if ! command -v trivy &>/dev/null; then
+    echo "trivy is not installed. Installing trivy..."
+    mkdir -p "${HOME}/.local/bin"
+    download_url="$(curl -sSf https://api.github.com/repos/aquasecurity/trivy/releases/latest | grep -o -E -i -m 1 "https://.+?/trivy_.+?_Linux-64bit.tar.gz")"
+    curl -sSfL "${download_url}" -o trivy.tar.gz
+    tar -xzf trivy.tar.gz trivy
+    rm -f trivy.tar.gz
+    mv trivy "${HOME}/.local/bin"
+    unset download_url
+fi
+# beans
+if ! command -v beans &>/dev/null; then
+    echo "beans is not installed. Installing beans..."
+    mkdir -p "${HOME}/.local/bin"
+    download_url="$(curl -sSf https://api.github.com/repos/hmans/beans/releases/latest | grep -o -E -m 1 "https://.+?_Linux_x86_64.tar.gz")"
+    curl -sSfL "${download_url}" -o beans.tar.gz
+    tar -xzf beans.tar.gz beans
+    rm -f beans.tar.gz
+    mv beans "${HOME}/.local/bin"
+    unset download_url
+fi
+# jactionlint
+if ! command -v jactionlint &>/dev/null; then
+    echo "jactionlint is not installed. Installing jactionlint..."
+    mkdir -p "${HOME}/.local/bin"
+    download_url="$(curl -sSf https://api.github.com/repos/jdx/jactionlint/releases/latest | grep -o -E -m 1 "https://.+?_linux_amd64.tar.gz")"
+    curl -sSfL "${download_url}" -o jactionlint.tar.gz
+    tar -xzf jactionlint.tar.gz jactionlint
+    rm -f jactionlint.tar.gz
+    mv jactionlint "${HOME}/.local/bin"
+    unset download_url
+fi
 # # tfupdate
 # download_url="$(curl -s https://api.github.com/repos/minamijoyo/tfupdate/releases/latest | grep -o -E -m 1 "https://.+?_linux_amd64.tar.gz")"
 # curl -L "${download_url}" >tfupdate.tar.gz && tar -xzf tfupdate.tar.gz tfupdate && rm tfupdate.tar.gz && mv tfupdate "${HOME}"/.local/bin

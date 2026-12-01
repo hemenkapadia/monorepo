@@ -1,0 +1,50 @@
+name: Task / Feature Intake
+description: Lightweight web-UI intake for a task, feature, or bug (translated into a beans ticket for execution).
+title: "[intake] "
+labels: ["intake"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Note**: This repository uses **`beans`** (`.beans/`) as its primary task-tracking system for agentic development.
+        > When picked up, this GitHub issue will be translated into the appropriate `beans` ticket type (`milestone`, `epic`
+        > , `feature`, `task`, or `bug`) based on complexity and linked back here.
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: What outcome are you trying to achieve?
+      placeholder: Concise description of the desired change or fix.
+    validations:
+      required: true
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Affected Domain
+      options:
+        - repo / workflow / agents
+        - infra/terraform
+        - infra/ansible
+        - infra/packer
+        - scripts
+        - future domain (apps / helm / cicd)
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: Concrete conditions that define "done".
+      placeholder: |
+        - [ ] Criterion 1
+        - [ ] Criterion 2
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of Scope / Constraints
+      description: Anything explicitly excluded or constraints to respect.
+      placeholder: Optional non-goals, links, or references.
+    validations:
+      required: false

@@ -60,3 +60,20 @@ monorepo/
 
 1. Clone the repository
 2. Run `./scripts/setup.sh` to set up the local environment
+
+> **Note on current vs. planned layout**: `infra/` (Terraform, Ansible, Packer), `scripts/`, `docs/`, `.beans/`, `.agents/`, and `.github/` are currently active. `apps/`, `helm/`, and `cicd/` are planned roadmap directories — follow [.agents/skills/onboard-domain/SKILL.md](.agents/skills/onboard-domain/SKILL.md) when introducing them.
+
+## Agentic Development & Work Tracking
+
+This repository is set up for structured, safe agentic software development:
+
+- **Canonical agent instructions**: [AGENTS.md](AGENTS.md) and [infra/AGENTS.md](infra/AGENTS.md) (with thin adapters for Claude Code in [CLAUDE.md](CLAUDE.md) and GitHub Copilot in [.github/copilot-instructions.md](.github/copilot-instructions.md)).
+- **Operating workflow & templates**: [ADR-0001: Agentic Development Workflow](docs/adr/0001-agentic-development-workflow.md) and [docs/README.md](docs/README.md) (spec-lite planning, ADRs, and live-infrastructure safety boundaries).
+- **Work tracking with `beans`**: Milestones, epics, features, tasks, and bugs are tracked in `.beans/` via the `beans` CLI:
+  ```bash
+  beans prime             # Print agent instructions and CLI reference
+  beans list --ready      # Show unblocked work ready to start
+  beans tui               # Open interactive terminal UI
+  beans roadmap           # Generate Markdown roadmap from milestones/epics
+  beans check             # Validate .beans.yml and link integrity
+  ```

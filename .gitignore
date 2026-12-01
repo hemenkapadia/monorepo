@@ -1,8 +1,26 @@
 # Editor specific files
 .vscode/
 
-# All .terraform directories
-.terraform
+# Local / private agent overrides (shared .agents/, .beans/, and .beans.yml remain tracked)
+CLAUDE.local.md
+.agents/*.local.*
+.cursor/
+
+# Local environment files and key material
+.env
+.env.local
+*.pem
+*.key
+
+# Terraform local state, cache, and sensitive variable files
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfstate.d/
+*.tfvars
+!*.tfvars.example
+*.tfvars.json
+!*.tfvars.json.example
 
 # All ansible collections
-ansible_collections
+ansible_collections/
