@@ -3,6 +3,11 @@ name: CI Quality Gates
 on:
   pull_request:
     branches: [main]
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
   workflow_dispatch:
 
 concurrency:

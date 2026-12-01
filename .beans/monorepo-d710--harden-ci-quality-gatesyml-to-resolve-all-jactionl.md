@@ -5,7 +5,8 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T07:21:28Z
-updated_at: 2026-11-30T07:22:43Z
+updated_at: 2026-12-01T07:09:53Z
+parent: monorepo-f3lh
 ---
 
 Resolve all 28 jactionlint findings in .github/workflows/ci-quality-gates.yml: pin all actions to full commit SHAs, set persist-credentials: false on actions/checkout, add timeout-minutes to all jobs, and add workflow concurrency limits.

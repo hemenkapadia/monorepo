@@ -36,11 +36,12 @@ This repository is **public**, so anyone can open a GitHub issue:
 
 ## Step 2: Fetch & Inspect Issue (and Linked Spec/ADR)
 
-Fetch structured JSON metadata for the requested issue:
+Fetch structured JSON metadata and authorAssociation for the requested issue:
 
 ```bash
 gh issue view <number> \
-  --json number,title,body,labels,url,state,author,authorAssociation,comments
+  --json number,title,body,labels,url,state,author,comments
+gh api 'repos/{owner}/{repo}/issues/<number>' --jq '.author_association'
 ```
 
 - Confirm `state` is `OPEN` (warn if already `CLOSED`).

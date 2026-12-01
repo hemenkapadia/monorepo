@@ -14,10 +14,11 @@ This directory defines real homelab infrastructure (local/baremetal KVM virtuali
   - `packer fmt -check`, `packer validate`
   - `ansible-lint --project-dir infra/ansible --config infra/ansible/.ansible-lint.yml`
 - Read-only local dry-runs (when local environment supports it):
-  - `terraform plan` (or `./terraform-org-deploy.sh <org> plan`)
+  - `terraform plan`  in an already initialized human selected workspace (Do not run `./terraform-org-deploy.sh` autonomously)
   - `ansible-playbook ... --check --diff`
 
 ### Prohibited Without Explicit Human Execution / Approval
+- Do not run `./terraform-org-deploy.sh` autonomously; it selects or creates workspaces and runs `terraform apply`. 
 - `terraform apply`, `terraform destroy`, `terraform import`, or any `terraform state` mutation
 - Live `ansible-playbook` runs (without `--check`) or `bootstrap/bootstrap-ansible-user.yml`
 - Direct SSH commands that modify homelab nodes or hypervisors
