@@ -14,7 +14,7 @@ We want to enable safe, repeatable agentic software development across multiple 
 
 1. **Tool-agnostic instruction core with thin adapters**:
    - Maintain root [AGENTS.md](../../AGENTS.md) and scoped domain overrides (starting with [infra/AGENTS.md](../../infra/AGENTS.md)) as the single source of truth.
-   - Provide thin, non-duplicating pointers for Claude Code ([CLAUDE.md](../../CLAUDE.md)) and GitHub Copilot ([.github/copilot-instructions.md](../../.github/copilot-instructions.md)), plus cross-tool-safe lowercase `verb-noun` progressive skills under `.agents/skills/` (`create-spec-adr`, `intake-github-issue`, `implement-bean`, `manage-beans`, `verify-pr-readiness`, `create-pr`, `onboard-domain`).
+   - Provide thin, non-duplicating pointers for Claude Code ([CLAUDE.md](../../CLAUDE.md)) and GitHub Copilot ([.github/copilot-instructions.md](../../.github/copilot-instructions.md)), plus cross-tool-safe lowercase `verb-noun` progressive skills under `.agents/skills/` (`create-spec-adr`, `intake-github-issue`, `implement-bean`, `manage-beans`, `verify-pr-readiness`, `create-pr`, `resolve-pr-review`, `onboard-domain`).
 2. **`beans` as primary git-native work tracker**:
    - Use `beans` ([.beans.yml](../../.beans.yml), prefix `monorepo-`) as the ultimate source of truth for execution order, dependencies, and status alongside code in git.
    - Use GitHub Issues for larger planned scope (milestones, epics, features, architectural changes linked to Specs/ADRs) and optional web-UI intake; intake into `beans` is strictly on-demand via `intake-github-issue` (zero automatic polling on this public repo) and plans the bean dependency graph without starting coding.
@@ -33,8 +33,16 @@ We want to enable safe, repeatable agentic software development across multiple 
 Every stage maps to a dedicated lowercase `verb-noun` skill under `.agents/skills/` with explicit human confirmation gates between planning, implementation, and shipping:
 
 ```text
-1. create-spec-adr ──▶ 2. intake-github-issue ──▶ 3. implement-bean ──▶ 4. verify-pr-readiness ──▶ 5. create-pr
-   (Design & Scope)       (Plan Bean Graph)         (Code & Validate)      (All Local Checks)        (Push & PR)
+1. create-spec-adr ──▶ 2. intake-github-issue ──▶ 3. implement-bean ──▶ 4. verify-pr-readiness ──▶ 5. create-pr (Draft)
+   (Design & Scope)       (Plan Bean Graph)         (Code & Validate)      (All Local Checks)        (Push & Open PR)
+                                                                                                           │
+                                                                                           [Human triggers Copilot review]
+                                                                                                           ▼
+                                                       [Push fixes + re-request review] ◀── 6. resolve-pr-review (loop)
+                                                                                                           │
+                                                                                                (0 unresolved threads)
+                                                                                                           ▼
+                                                                                 [Human resolves, approves & merges in UI]
 ```
 
 Supporting skills: [manage-beans](../../.agents/skills/manage-beans/SKILL.md) (backlog grooming, roadmaps, user-gated archiving) and [onboard-domain](../../.agents/skills/onboard-domain/SKILL.md) (adding future `apps/`, `helm/`, `cicd/` domains).
@@ -88,8 +96,17 @@ Skill: [.agents/skills/create-pr/SKILL.md](../../.agents/skills/create-pr/SKILL.
 
 1. Confirms Stage 4 passed, working tree is clean, and branch != `main`.
 2. Drafts a scoped Conventional PR title (satisfying `ci-quality-gates.yml`) and populates [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md) with linked `monorepo-xxxx` bean IDs, Spec/ADR/GitHub Issue references, verification results, safety confirmation, and manual post-merge steps.
-3. Obtains **explicit user approval**, then pushes the branch and opens the Pull Request via `gh pr create` (defaulting to `--draft`).
-4. After human review and merge, the human operator runs any required live `infra/` commands locally.
+3. Obtains **explicit user approval**, then pushes the branch and opens the Pull Request via `gh pr create` (defaulting to `--draft` so review rounds happen before marking ready).
+
+### Stage 6: Human-Initiated PR Review Resolution Loop (`resolve-pr-review`)
+
+Skill: [.agents/skills/resolve-pr-review/SKILL.md](../../.agents/skills/resolve-pr-review/SKILL.md)
+
+1. After the human manually triggers a GitHub Copilot (or human) code review in the GitHub UI, the human invokes `resolve-pr-review`.
+2. The agent fetches unresolved, non-outdated review threads via `gh api graphql`, surfaces reviewer identity (`author.login`), treats comment text as untrusted public-repo input, and evaluates each suggestion against local code and conventions.
+3. The agent presents a triage table (recommend fix, alternative fix, or decline/defer) and waits for **explicit human approval**.
+4. Approved fixes are tracked in `beans`, implemented within safety boundaries, re-verified via `verify-pr-readiness`, committed alongside `.beans/`, and pushed after human confirmation.
+5. **Thread resolution stays strictly human-controlled in the GitHub UI.** The human resolves threads and re-triggers Copilot review as needed until no feedback remains, then approves and merges the PR in the GitHub UI (and executes any post-merge live `infra/` commands locally).
 
 ---
 

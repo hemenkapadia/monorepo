@@ -58,6 +58,7 @@ See [ADR-0001: Agentic Development Workflow](docs/adr/0001-agentic-development-w
 | 3. Execute & Test | [implement-bean](.agents/skills/implement-bean/SKILL.md) | Pick an explicit Bean ID (or next `--ready` bean), implement, run task-level functional validation, and complete the bean |
 | 4. Verify | [verify-pr-readiness](.agents/skills/verify-pr-readiness/SKILL.md) | Run all pre-commit, security, branch hygiene, link/skill, bean, and static checks without creating a PR |
 | 5. Ship | [create-pr](.agents/skills/create-pr/SKILL.md) | Draft Conventional PR title & template body, confirm with user, push branch, and open PR via `gh pr create` |
+| 6. Review Loop | [resolve-pr-review](.agents/skills/resolve-pr-review/SKILL.md) | Human-initiated loop to inspect unresolved PR review threads (e.g., Copilot), triage critically, implement approved fixes, re-verify, and push updates (human resolves threads in GitHub UI) |
 | Ongoing | [manage-beans](.agents/skills/manage-beans/SKILL.md) | Backlog queries, dependency edits, `beans roadmap`, `beans check`, and user-gated `beans archive` |
 | Domain Growth | [onboard-domain](.agents/skills/onboard-domain/SKILL.md) | Onboarding checklist for future domains (`apps/`, `helm/`, `cicd/`) |
 

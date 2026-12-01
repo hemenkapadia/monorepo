@@ -76,6 +76,8 @@ gh pr create \
 
 *(Omit `--draft` only if the user explicitly asks to open it directly as ready for review.)*
 
-## Step 5: Report PR URL
+## Step 5: Report PR URL & Next Stage
 
-Return the created Pull Request URL and remind the user to verify that remote CI quality gates ([ci-quality-gates.yml](../../../.github/workflows/ci-quality-gates.yml)) pass on GitHub.
+Return the created Pull Request URL and remind the user to:
+- Verify that remote CI quality gates ([ci-quality-gates.yml](../../../.github/workflows/ci-quality-gates.yml)) pass on GitHub.
+- Trigger a GitHub Copilot (or human) code review on the PR if desired, and invoke [resolve-pr-review](../resolve-pr-review/SKILL.md) to evaluate and address any review feedback before final approval and merge.

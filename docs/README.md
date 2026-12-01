@@ -4,7 +4,7 @@ This directory holds process documentation, lightweight design specifications, a
 
 ## Quick Links
 
-- [ADR-0001: Agentic Development Workflow](adr/0001-agentic-development-workflow.md) — Foundational process decisions and 5-stage human + agent operating guide (`create-spec-adr` -> `intake-github-issue` -> `implement-bean` -> `verify-pr-readiness` -> `create-pr`)
+- [ADR-0001: Agentic Development Workflow](adr/0001-agentic-development-workflow.md) — Foundational process decisions and 6-stage human + agent operating guide (`create-spec-adr` -> `intake-github-issue` -> `implement-bean` -> `verify-pr-readiness` -> `create-pr` -> `resolve-pr-review`)
 - [Root Agent Instructions](../AGENTS.md) — Canonical rules and skill pipeline for AI coding agents
 - [Infrastructure Agent Instructions](../infra/AGENTS.md) — Non-destructive boundaries for `infra/`
 - [Spec Template](specs/TEMPLATE.md) — Lightweight spec template for non-trivial changes
