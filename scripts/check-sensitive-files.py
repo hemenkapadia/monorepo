@@ -29,10 +29,12 @@ FORBIDDEN_GLOBS = (
     ".env",
     ".env.*",
     "*.tfvars",
+    "*.tfvars.json",
 )
 
 ALLOWED_GLOBS = (
     "*.tfvars.example",
+    "*.tfvars.json.example",
     ".env.example",
     "*.pub",
 )

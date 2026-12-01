@@ -22,7 +22,11 @@ Stage 3 of the agentic workflow. `beans` is the ultimate source of truth for wha
   ```bash
   beans list --json --ready
   ```
-  Pick the highest-priority unblocked ready bean (`critical` > `high` > `normal` > `low`). If multiple equal-priority ready beans exist, confirm the selection with the user before starting.
+  `beans list --ready` does not exclude container types (`milestone`, `epic`, or multi-child `feature` beans created in `todo` status). **Before ranking by priority**, filter the ready results down to actionable types only (`task`, `bug`, or single-step `feature` beans that have no child beans — verify children via `beans query` if needed):
+  ```bash
+  beans query --json '{ beans(filter: { status: ["todo"], isBlocked: false, type: ["task", "bug", "feature"] }) { id title type priority children { id } } }'
+  ```
+  Exclude any `feature` with non-empty `children`, then pick the highest-priority actionable bean (`critical` > `high` > `normal` > `low`). If multiple equal-priority actionable beans exist, confirm the selection with the user before starting.
 
 ## Step 2: Prepare Branch & Move Bean to `in-progress`
 

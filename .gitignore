@@ -19,6 +19,8 @@ CLAUDE.local.md
 terraform.tfstate.d/
 *.tfvars
 !*.tfvars.example
+*.tfvars.json
+!*.tfvars.json.example
 
 # All ansible collections
 ansible_collections/

@@ -35,29 +35,38 @@ Stage 6 of the agentic workflow (human-initiated iterative loop). Invoke this sk
   ```bash
   gh pr checks
   ```
-- Fetch unresolved inline review threads (including `isResolved`, `isOutdated`, file path, line, author, and suggestion bodies) via GraphQL, plus top-level review summaries:
+- Fetch **all** unresolved inline review threads (including `isResolved`, `isOutdated`, file path, line, author, and suggestion bodies) using paginated GraphQL, plus top-level review summaries:
   ```bash
   OWNER_REPO=$(gh repo view --json nameWithOwner --jq '.nameWithOwner')
   OWNER=${OWNER_REPO%/*}
   REPO=${OWNER_REPO#*/}
   PR_NUM=$(gh pr view --json number --jq '.number')
 
-  gh api graphql \
+  # 1. Paginate all reviewThreads to completion (stop immediately on failure)
+  gh api graphql --paginate \
     -F owner="$OWNER" \
     -F name="$REPO" \
     -F number="$PR_NUM" \
     -f query='
-      query($owner: String!, $name: String!, $number: Int!) {
+      query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
         repository(owner: $owner, name: $name) {
           pullRequest(number: $number) {
-            reviewThreads(first: 100) {
+            reviewThreads(first: 100, after: $endCursor) {
+              pageInfo {
+                hasNextPage
+                endCursor
+              }
               nodes {
                 id
                 isResolved
                 isOutdated
                 path
                 line
-                comments(first: 20) {
+                comments(first: 100) {
+                  pageInfo {
+                    hasNextPage
+                    endCursor
+                  }
                   nodes {
                     author { login }
                     body
@@ -70,10 +79,33 @@ Stage 6 of the agentic workflow (human-initiated iterative loop). Invoke this sk
         }
       }'
 
+  # 2. For any thread where comments.pageInfo.hasNextPage == true, paginate its remaining replies:
+  gh api graphql --paginate \
+    -F threadId="$THREAD_ID" \
+    -f query='
+      query($threadId: ID!, $endCursor: String) {
+        node(id: $threadId) {
+          ... on PullRequestReviewThread {
+            comments(first: 100, after: $endCursor) {
+              pageInfo {
+                hasNextPage
+                endCursor
+              }
+              nodes {
+                author { login }
+                body
+                url
+              }
+            }
+          }
+        }
+      }'
+
+  # 3. Fetch top-level review summaries (including Copilot "previously missed" notes)
   gh pr view "$PR_NUM" --json reviews
   ```
-
-- **Loop Exit Check**: Filter to threads where `isResolved == false` and `isOutdated == false` (plus any actionable top-level `CHANGES_REQUESTED` review comments). If **0 unresolved actionable items** remain and CI checks are green, report that no review feedback remains and the PR is ready for human approval in the GitHub UI — **stop here**.
+- **Incomplete-Fetch Guard**: If any GraphQL request exits non-zero, returns GraphQL `errors`, or leaves `hasNextPage == true` unfetched for any thread or comment connection, **stop immediately and warn the user** — never treat a partial fetch as "0 unresolved feedback."
+- **Loop Exit Check**: Filter to threads where `isResolved == false` and `isOutdated == false`, and also inspect the latest review summary body (both `CHANGES_REQUESTED` and `COMMENTED` reviews such as Copilot's *"previously missed issue"* section). If **0 unresolved actionable items** remain and CI checks are green, report that no review feedback remains and the PR is ready for human approval in the GitHub UI — **stop here**.
 
 ## Step 2: Critically Evaluate Every Suggestion
 
