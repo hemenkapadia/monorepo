@@ -8,11 +8,11 @@ tags:
     - homelab
     - ansible
 created_at: 2026-12-20T05:11:50Z
-updated_at: 2026-12-20T05:11:50Z
+updated_at: 2026-12-20T08:04:52Z
 parent: monorepo-pp5t
 ---
 
-Source: GitHub Issue #7 (https://github.com/hemenkapadia/monorepo/issues/7)
+Source: GitHub Issue #7 (Milestone) — Phase Issues: #9 (P1), #10 (P2), #11 (P3), #12 (P4)
 Design: docs/adr/0002-homelab-architecture.md, docs/specs/2026-12-19-homelab-infrastructure-plan.md
 
 ## Context
