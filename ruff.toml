@@ -1,0 +1,21 @@
+# Ruff configuration (single source of truth for Zed LSP and pre-commit)
+# Enforces uniform 2-space indentation alongside security (S / flake8-bandit) checks.
+indent-width = 2
+line-length = 100
+target-version = "py312"
+
+[format]
+indent-style = "space"
+quote-style = "double"
+line-ending = "lf"
+
+[lint]
+select = [
+  "E",   # pycodestyle errors
+  "F",   # pyflakes
+  "I",   # isort
+  "UP",  # pyupgrade
+  "B",   # flake8-bugbear
+  "SIM", # flake8-simplify
+  "S",   # flake8-bandit security checks
+]

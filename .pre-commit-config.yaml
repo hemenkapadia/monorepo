@@ -34,12 +34,48 @@ repos:
       - id: no-commit-to-branch
         args: ['--branch', 'main']
 
-  # Pre-commit to invoke Shellcheck for scripts: https://github.com/shellcheck-py/shellcheck-py
+  # Pre-commit secret scanning across all staged files: https://github.com/gitleaks/gitleaks
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Pre-commit to invoke Shellcheck for all shell scripts: https://github.com/shellcheck-py/shellcheck-py
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: v0.10.0.1
     hooks:
       - id: shellcheck
-        files: ^scripts/.*\.sh$
+        types: [shell]
+
+  # Pre-commit to format shell scripts with shfmt (2 spaces): https://github.com/scop/pre-commit-shfmt
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: v3.15.0-1
+    hooks:
+      - id: shfmt
+        args: ['-i', '2', '-ci', '-bn', '-sr', '-w']
+
+  # Pre-commit for Python linting (including S/bandit security rules) & formatting: https://github.com/astral-sh/ruff-pre-commit
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: ['--fix']
+      - id: ruff-format
+
+  # Pre-commit for YAML linting: https://github.com/adrienverge/yamllint
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+        args: ['-c', '.yamllint.yml']
+
+  # Pre-commit for TOML formatting & linting: https://github.com/ComPWA/taplo-pre-commit
+  - repo: https://github.com/ComPWA/taplo-pre-commit
+    rev: v0.9.3
+    hooks:
+      - id: taplo-format
+      - id: taplo-lint
+        args: ['--no-schema']
 
   # Pre-commit for Packer HCL files: https://github.com/cisagov/pre-commit-packer
   - repo: https://github.com/cisagov/pre-commit-packer
@@ -101,3 +137,13 @@ repos:
         language: system
         files: ^(\.github/workflows/.*\.ya?ml|\.github/dependabot\.ya?ml|(.*/)?action\.ya?ml)$
         types: [yaml]
+      - id: hadolint-system
+        name: hadolint (Dockerfile linter)
+        entry: hadolint
+        language: system
+        types: [dockerfile]
+      - id: trivy-config-non-tf
+        name: trivy config (Dockerfiles, Helm & Kubernetes manifests)
+        entry: trivy config --severity HIGH,CRITICAL --exit-code 1
+        language: system
+        files: (^|/)((Dockerfile(\.[^/]+)?)|Chart\.ya?ml|(k8s|helm)/.*\.ya?ml)$

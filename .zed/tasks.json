@@ -1,0 +1,73 @@
+[
+  {
+    "label": "pre-commit: all files",
+    "command": "pre-commit",
+    "args": ["run", "--all-files"],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "pre-commit: current file",
+    "command": "pre-commit",
+    "args": ["run", "--files", "$ZED_FILE"],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "security: gitleaks (staged)",
+    "command": "gitleaks",
+    "args": ["protect", "--staged", "--verbose"],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "security: gitleaks (repo)",
+    "command": "gitleaks",
+    "args": ["detect", "--source", ".", "--verbose"],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "security: trivy config",
+    "command": "trivy",
+    "args": ["config", "--severity", "HIGH,CRITICAL", "."],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "infra: tflint",
+    "command": "tflint",
+    "args": ["--recursive", "--chdir=infra/terraform"],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "infra: ansible-lint",
+    "command": "ansible-lint",
+    "args": [
+      "--project-dir",
+      "infra/ansible",
+      "--config",
+      "infra/ansible/.ansible-lint.yml"
+    ],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "beans: check",
+    "command": "beans",
+    "args": ["check"],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "repo: policy checks",
+    "command": "bash",
+    "args": [
+      "-c",
+      "python3 scripts/check-sensitive-files.py && python3 scripts/check-agent-docs.py"
+    ],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  }
+]
