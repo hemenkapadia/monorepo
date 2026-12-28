@@ -1,6 +1,8 @@
-# Infrastructure Provisioning using Terraform
+# Infrastructure Provisioning using OpenTofu (Terraform HCL)
 
-This repository contains Terraform configurations for managing infrastructure across multiple cloud providers and virtualization platforms. The structure is designed to support multiple environments and organizations using Terraform workspaces.
+This repository contains Terraform-compatible HCL configurations executed with **OpenTofu (`tofu`)** for managing infrastructure across multiple cloud providers and virtualization platforms. The structure is designed to support multiple environments and organizations using workspaces.
+
+> **Lockfile convention**: `.terraform.lock.hcl` is committed only in root environments (`infra/terraform/environments/**`) using OpenTofu (`registry.opentofu.org`) hashes. Lockfiles inside reusable modules (`infra/terraform/modules/**`) are untracked and gitignored.
 
 ## Directory Structure
 
@@ -74,10 +76,10 @@ Terraform workspaces allows managing multiple sets of infrastructure resources u
 cd environments/dev/kvm
 ```
 
-#### Initialize Terraform (if not already done)
+#### Initialize OpenTofu (if not already done)
 
 ```bash
-terraform init
+tofu init
 ```
 
 #### Organization-Specific Configuration
@@ -140,27 +142,27 @@ terraform-org-deploy org_b apply
 #### Check Current Workspace
 
 ```bash
-terraform workspace show
+tofu workspace show
 ```
 
 #### View Resources for Current Organization
 
 ```bash
 # Switch to the organization's workspace
-terraform workspace select org_a
+tofu workspace select org_a
 
-# Show terraform state for this organization
-terraform state list
+# Show OpenTofu state for this organization
+tofu state list
 ```
 
 #### Destroy Resources for Specific Organization
 
 ```bash
 # Switch to the organization's workspace
-terraform workspace select org_a
+tofu workspace select org_a
 
 # Destroy resources
-terraform-org-deploy org_a destroy
+./terraform-org-deploy.sh org_a destroy
 ```
 
 ### Best Practices for Multi-Organization Management
@@ -175,33 +177,33 @@ terraform-org-deploy org_a destroy
 ### Example Workflow
 
 ```bash
-# 1. Initialize Terraform
-terraform init
+# 1. Initialize OpenTofu
+tofu init
 
 # 2. Create workspaces for different organizations
-terraform workspace new acme-corp-dev
-terraform workspace new beta-inc-dev
+tofu workspace new acme-corp-dev
+tofu workspace new beta-inc-dev
 
 # 3. Deploy infrastructure for ACME Corp
-terraform workspace select acme-corp-dev
-terraform-org-deploy.sh acme-corp-dev apply
+tofu workspace select acme-corp-dev
+./terraform-org-deploy.sh acme-corp-dev apply
 
 # 4. Deploy infrastructure for Beta Inc
-terraform workspace select beta-inc-dev  
-terraform-org-deploy.sh beta-inc-dev apply
+tofu workspace select beta-inc-dev
+./terraform-org-deploy.sh beta-inc-dev apply
 
 # 5. Verify deployments
-terraform workspace list
-terraform workspace select acme-corp-dev
-terraform state list
+tofu workspace list
+tofu workspace select acme-corp-dev
+tofu state list
 
 # 6. Destroy infrastructure for ACME Corp
-terraform workspace select acme-corp-dev
-terraform-org-deploy.sh acme-corp-dev destroy
+tofu workspace select acme-corp-dev
+./terraform-org-deploy.sh acme-corp-dev destroy
 
 # 7. Destroy infrastructure for Beta Inc
-terraform workspace select beta-inc-dev  
-terraform-org-deploy.sh beta-inc-dev destroy
+tofu workspace select beta-inc-dev
+./terraform-org-deploy.sh beta-inc-dev destroy
 ```
 
 ### Troubleshooting
@@ -210,10 +212,10 @@ terraform-org-deploy.sh beta-inc-dev destroy
 
 ```bash
 # Check current workspace
-terraform workspace show
+tofu workspace show
 
 # Ensure you're in the correct workspace before applying changes
-terraform workspace select {correct-workspace}
+tofu workspace select {correct-workspace}
 ```
 
 #### Avoid Resource Conflicts

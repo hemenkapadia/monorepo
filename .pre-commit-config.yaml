@@ -38,7 +38,8 @@ repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
     hooks:
-      - id: gitleaks
+      - id: gitleaks-system
+        pass_filenames: false
 
   # Pre-commit to invoke Shellcheck for all shell scripts: https://github.com/shellcheck-py/shellcheck-py
   - repo: https://github.com/shellcheck-py/shellcheck-py
@@ -86,20 +87,29 @@ repos:
       - id: packer_fmt
         files: ^infra/packer/.*\.hcl$
 
-  # Pre-commit for Terraform HCL files: https://github.com/antonbabenko/pre-commit-terraform
+  # Pre-commit for OpenTofu/Terraform HCL files: https://github.com/antonbabenko/pre-commit-terraform
   - repo: https://github.com/antonbabenko/pre-commit-terraform
     rev: v1.96.3
     hooks:
       - id: terraform_fmt
-        files: ^infra/terraform/.*\.tf$
+        files: ^infra/terraform/.*\.tf(vars)?$
+        args:
+          - --hook-config=--tf-path=tofu
       - id: terraform_validate
-        files: ^infra/terraform/.*\.tf$
+        files: ^infra/terraform/.*(\.tf|\.terraform\.lock\.hcl)$
+        args:
+          # Keep --retry-once-with-cleanup first: pre-commit-terraform v1.96.3 only strips spaces on other hooks
+          - --hook-config=--retry-once-with-cleanup=true
+          - --hook-config=--tf-path=tofu
       # - id: terraform_docs
       #   files: ^infra/terraform/.*\.tf$
       - id: terraform_tflint
-        files: ^infra/terraform/.*\.tf$
+        files: ^infra/terraform/.*\.tf(vars)?$
       - id: terraform_trivy
-        files: ^infra/terraform/.*\.tf$
+        files: ^infra/terraform/.*\.tf(vars)?$
+        args:
+          - --args=--severity=HIGH,CRITICAL
+          - --args=--exit-code=1
 
   # Pre-commit for Ansible files: https://github.com/ansible/ansible-lint
   - repo: https://github.com/ansible/ansible-lint
@@ -131,9 +141,9 @@ repos:
         language: system
         files: ^(\.agents/.*|docs/.*|\.github/.*|infra/AGENTS\.md|AGENTS\.md|CLAUDE\.md|README\.md)$
         pass_filenames: false
-      - id: jactionlint-system
-        name: jactionlint (GitHub Actions & Dependabot)
-        entry: jactionlint
+      - id: arbitre-system
+        name: arbitre (GitHub Actions & Dependabot)
+        entry: arbitre
         language: system
         files: ^(\.github/workflows/.*\.ya?ml|\.github/dependabot\.ya?ml|(.*/)?action\.ya?ml)$
         types: [yaml]
@@ -144,6 +154,7 @@ repos:
         types: [dockerfile]
       - id: trivy-config-non-tf
         name: trivy config (Dockerfiles, Helm & Kubernetes manifests)
-        entry: trivy config --severity HIGH,CRITICAL --exit-code 1
+        entry: trivy config --severity HIGH,CRITICAL --exit-code 1 --misconfig-scanners dockerfile,helm,kubernetes .
         language: system
         files: (^|/)((Dockerfile(\.[^/]+)?)|Chart\.ya?ml|(k8s|helm)/.*\.ya?ml)$
+        pass_filenames: false

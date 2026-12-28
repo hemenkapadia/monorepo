@@ -137,7 +137,7 @@ Present a concise numbered table to the user:
 
 ## Step 5: Re-Verify & Commit
 
-1. Run [verify-pr-readiness](../verify-pr-readiness/SKILL.md) (`beans check`, `scripts/check-sensitive-files.py`, `scripts/check-agent-docs.py`, `jactionlint`, `pre-commit`, and relevant domain static checks/dry-runs).
+1. Run [verify-pr-readiness](../verify-pr-readiness/SKILL.md) (`beans check`, `scripts/check-sensitive-files.py`, `scripts/check-agent-docs.py`, `arbitre`, `pre-commit`, and relevant domain static checks/dry-runs).
 2. Stage and commit both the fixes and updated `.beans/` files with a scoped Conventional Commit (for example `fix(<scope>): address PR #<num> review feedback`).
 
 ## Step 6: Confirm Push & Hand Back for Next Review Round
