@@ -1,0 +1,3 @@
+# ShellCheck configuration read by both Zed (bash-language-server) and pre-commit
+shell=bash
+external-sources=true

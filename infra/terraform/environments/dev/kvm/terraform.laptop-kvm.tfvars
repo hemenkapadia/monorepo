@@ -7,12 +7,12 @@ org_storage_pool_base_path = "/var/lib/libvirt/images"
 org_storage_pool_type      = "dir"
 
 # Network variables
-org_network_domain       = "laptop-kvm.hemen.home.arpa"
-org_network_address_cidr = ["192.168.75.0/24"]
-org_network_mode         = "nat"
-org_network_autostart    = true
-org_network_dhcp_enabled = true
-org_network_dns_enabled  = true
+org_network_domain         = "laptop-kvm.hemen.home.arpa"
+org_network_address_cidr   = ["192.168.75.0/24"]
+org_network_mode           = "nat"
+org_network_autostart      = true
+org_network_dhcp_enabled   = true
+org_network_dns_enabled    = true
 org_network_dns_local_only = false
 org_network_dns_forwarders = [
   {

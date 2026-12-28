@@ -1,0 +1,68 @@
+{
+  "file_types": {
+    "Ansible": [
+      "infra/ansible/playbooks/**/*.yml",
+      "infra/ansible/playbooks/**/*.yaml",
+      "infra/ansible/bootstrap/**/*.yml",
+      "infra/ansible/inventories/**/*.yml"
+    ],
+    "HCL": [
+      "infra/packer/**/*.hcl"
+    ],
+    "Terraform": [
+      "*.tf",
+      "*.tfvars",
+      "*.tfvars.example"
+    ],
+    "JSONC": [
+      ".zed/*.json"
+    ],
+    "Helm": [
+      "helm/**/templates/**/*.yaml",
+      "helm/**/templates/**/*.yml",
+      "helm/**/templates/**/*.tpl"
+    ]
+  },
+  "languages": {
+    "HCL": {
+      "tab_size": 2,
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "formatter": {
+        "external": {
+          "command": "packer",
+          "arguments": ["fmt", "-"]
+        }
+      }
+    }
+  },
+  "lsp": {
+    "ansible-language-server": {
+      "settings": {
+        "ansible": {
+          "validation": {
+            "enabled": true,
+            "lint": {
+              "enabled": true,
+              "arguments": "--config infra/ansible/.ansible-lint.yml"
+            }
+          }
+        }
+      }
+    },
+    "yaml-language-server": {
+      "settings": {
+        "yaml": {
+          "schemaStore": {
+            "enable": true
+          },
+          "schemas": {
+            "https://json.schemastore.org/github-workflow.json": ".github/workflows/*.{yml,yaml}",
+            "https://json.schemastore.org/dependabot-2.0.json": ".github/dependabot.{yml,yaml}",
+            "https://json.schemastore.org/pre-commit-config.json": ".pre-commit-config.{yml,yaml}"
+          }
+        }
+      }
+    }
+  }
+}
