@@ -51,7 +51,7 @@ Supporting skills: [manage-beans](../../.agents/skills/manage-beans/SKILL.md) (b
 
 Skill: [.agents/skills/create-spec-adr/SKILL.md](../../.agents/skills/create-spec-adr/SKILL.md)
 
-- **Milestones, epics, features, or architectural changes**: Draft a lightweight Spec ([docs/specs/TEMPLATE.md](../specs/TEMPLATE.md)) and/or ADR ([docs/adr/TEMPLATE.md](TEMPLATE.md)) and review it with the human maintainer. Once approved, confirm before opening one or more GitHub issues via `gh issue create` that link the exact Spec/ADR path(s) in the issue body.
+- **Milestones, epics, features, or architectural changes**: Draft a lightweight Spec ([docs/specs/TEMPLATE.md](../specs/TEMPLATE.md)) and/or ADR ([docs/adr/TEMPLATE.md](./TEMPLATE.md)) and review it with the human maintainer. Once approved, confirm before opening one or more GitHub issues via `gh issue create` that link the exact Spec/ADR path(s) in the issue body.
 - **Small tasks, chores, or localized bugs**: Create a `beans` task/bug directly (no GitHub issue required) and jump straight to Stage 3.
 
 ### Stage 2: Issue Intake & Dependency Planning (`intake-github-issue`)
