@@ -13,33 +13,33 @@ if [[ ! -f "$TFVARS_FILE" ]]; then
 fi
 
 echo ">>> Using organization: $ORG"
-echo ">>> Terraform action: $ACTION"
+echo ">>> OpenTofu action: $ACTION"
 echo ">>> Vars file: $TFVARS_FILE"
 
 # Init with per-org state path
-# terraform workspace list fails if terraform init is not done for the first time
-#terraform init -reconfigure \
+# tofu workspace list fails if tofu init is not done for the first time
+#tofu init -reconfigure \
 #  -backend-config="path=${BACKEND_DIR}/${ORG}.tfstate"
 
 # Select or create workspace
-if terraform workspace list | grep -qE "^\*? *${ORG}\$"; then
+if tofu workspace list | grep -qE "^\*? *${ORG}\$"; then
   echo ">>> Switching to existing workspace $ORG"
-  terraform workspace select "$ORG" > /dev/null
+  tofu workspace select "$ORG" > /dev/null
 else
   echo ">>> Creating new workspace $ORG"
-  terraform workspace new "$ORG" > /dev/null
+  tofu workspace new "$ORG" > /dev/null
 fi
 
-# Run Terraform action
+# Run OpenTofu action
 case "$ACTION" in
   plan)
-    terraform plan -var="org_name=${ORG}" -var-file="$TFVARS_FILE"
+    tofu plan -var="org_name=${ORG}" -var-file="$TFVARS_FILE"
     ;;
   apply)
-    terraform apply -auto-approve -var="org_name=${ORG}" -var-file="$TFVARS_FILE"
+    tofu apply -auto-approve -var="org_name=${ORG}" -var-file="$TFVARS_FILE"
     ;;
   destroy)
-    terraform destroy -auto-approve -var="org_name=${ORG}" -var-file="$TFVARS_FILE"
+    tofu destroy -auto-approve -var="org_name=${ORG}" -var-file="$TFVARS_FILE"
     ;;
   *)
     echo "ERROR: Unknown action '$ACTION'. Use plan|apply|destroy"

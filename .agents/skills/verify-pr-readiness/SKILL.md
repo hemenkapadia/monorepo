@@ -54,14 +54,14 @@ python3 scripts/check-agent-docs.py
 
 ## 5. Run Pre-Commit Hooks & Domain Static Checks
 
-Run the full pre-commit suite (includes `no-commit-to-branch`, YAML/JSON/TOML/XML checks, secret detectors, ShellCheck, Terraform, Packer, Ansible, `beans-check`, `block-sensitive-files`, `check-agent-docs`, and `jactionlint-system`):
+Run the full pre-commit suite (includes `no-commit-to-branch`, YAML/JSON/TOML/XML checks, secret detectors, ShellCheck, OpenTofu/Terraform, Packer, Ansible, `beans-check`, `block-sensitive-files`, `check-agent-docs`, and `arbitre-system`):
 
 ```bash
 pre-commit run --all-files
 ```
 
-- If `pre-commit` is unavailable in the current shell, run the individual validators directly (YAML check, `beans check`, `scripts/check-sensitive-files.py`, `scripts/check-agent-docs.py`, `jactionlint`, and applicable domain linters) and explicitly report that `pre-commit` needs to be run locally.
-- If `infra/` changed and local environment supports it, run **read-only** dry-runs (`terraform plan`, `ansible-playbook ... --check --diff`). Never run `apply`, `destroy`, or live playbooks.
+- If `pre-commit` is unavailable in the current shell, run the individual validators directly (YAML check, `beans check`, `scripts/check-sensitive-files.py`, `scripts/check-agent-docs.py`, `arbitre`, and applicable domain linters) and explicitly report that `pre-commit` needs to be run locally.
+- If `infra/` changed and local environment supports it, run **read-only** dry-runs (`tofu plan`, `ansible-playbook ... --check --diff`). Never run `apply`, `destroy`, or live playbooks.
 
 ## 6. Commit History Convention Check (`main..HEAD`)
 

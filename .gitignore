@@ -12,8 +12,9 @@ CLAUDE.local.md
 *.pem
 *.key
 
-# Terraform local state, cache, and sensitive variable files
+# Terraform/OpenTofu local state, cache, module lockfiles, and sensitive variable files
 .terraform/
+infra/terraform/modules/**/.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
 terraform.tfstate.d/

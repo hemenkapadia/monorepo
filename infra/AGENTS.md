@@ -1,6 +1,8 @@
 # infra/ AGENTS.md
 
-Domain-scoped instructions extending root [AGENTS.md](../AGENTS.md) for all work under `infra/` (Terraform, Ansible, and Packer).
+Domain-scoped instructions extending root [AGENTS.md](../AGENTS.md) for all work under `infra/` (OpenTofu/Terraform, Ansible, and Packer).
+
+> **IaC CLI standard**: `infra/terraform/` standardizes on **OpenTofu (`tofu`)** as the CLI while retaining the `infra/terraform/` directory path and `tf-kvm` commit scope. `.terraform.lock.hcl` is tracked only in root environments (`infra/terraform/environments/`) and gitignored in reusable modules (`infra/terraform/modules/`).
 
 ## Non-Destructive Safety Boundary
 
@@ -10,16 +12,16 @@ This directory defines real homelab infrastructure (local/baremetal KVM virtuali
 - Editing HCL, YAML, templates, inventories (example/structure changes), and documentation
 - Static formatting, linting, and security validation:
   - `pre-commit run --all-files`
-  - `terraform fmt -check`, `terraform validate`, `tflint`, `trivy`
+  - `tofu fmt -check`, `tofu validate`, `tflint`, `trivy`
   - `packer fmt -check`, `packer validate`
   - `ansible-lint --project-dir infra/ansible --config infra/ansible/.ansible-lint.yml`
 - Read-only local dry-runs (when local environment supports it):
-  - `terraform plan`  in an already initialized human selected workspace (Do not run `./terraform-org-deploy.sh` autonomously)
+  - `tofu plan` in an already initialized human-selected workspace (Do not run `./terraform-org-deploy.sh` autonomously)
   - `ansible-playbook ... --check --diff`
 
 ### Prohibited Without Explicit Human Execution / Approval
-- Do not run `./terraform-org-deploy.sh` autonomously; it selects or creates workspaces and runs `terraform apply`. 
-- `terraform apply`, `terraform destroy`, `terraform import`, or any `terraform state` mutation
+- Do not run `./terraform-org-deploy.sh` autonomously; it selects or creates workspaces and runs `tofu apply`.
+- `tofu apply`, `tofu destroy`, `tofu import`, or any `tofu state` (or `terraform`) mutation
 - Live `ansible-playbook` runs (without `--check`) or `bootstrap/bootstrap-ansible-user.yml`
 - Direct SSH commands that modify homelab nodes or hypervisors
 - Rotating, generating, or editing real SSH keys in `~/.ssh/`
