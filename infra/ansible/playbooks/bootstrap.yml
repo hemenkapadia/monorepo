@@ -1,0 +1,76 @@
+---
+- name: Bootstrap Ansible User
+  hosts: all
+  gather_facts: false
+  become: true
+  vars:
+    ansible_user: "{{ bootstrap_connect_user | default('hemen') }}"
+    ansible_ssh_private_key_file: "{{ bootstrap_connect_key | default('') }}"
+
+  pre_tasks:
+    - name: Ensure bootstrap_connect_key is provided
+      ansible.builtin.assert:
+        that:
+          - bootstrap_connect_key is defined
+          - bootstrap_connect_key | length > 0
+        fail_msg: >-
+          Specify the SSH private key for the bootstrap connection user via
+          -e bootstrap_connect_key=~/.ssh/<path> (and optionally -e bootstrap_connect_user=hemen).
+      run_once: true
+      delegate_to: localhost
+      become: false
+
+    - name: Ensure Python 3 and python3-apt are installed on target node
+      ansible.builtin.raw: >-
+        python3 -c 'import apt' >/dev/null 2>&1 ||
+        (apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-apt && echo BOOTSTRAP_PYTHON_INSTALLED)
+      register: _bootstrap_python_raw
+      changed_when: "'BOOTSTRAP_PYTHON_INSTALLED' in _bootstrap_python_raw.stdout"
+
+    - name: Gather facts after Python prerequisites are confirmed
+      ansible.builtin.setup:
+
+  roles:
+    - role: bootstrap_ansible
+
+- name: Verify Ansible User Connectivity and Passwordless Sudo
+  hosts: all
+  gather_facts: false
+  become: false
+  tags:
+    - verify
+
+  tasks:
+    - name: Verify SSH connectivity as ansible user
+      ansible.builtin.ping:
+      when: not ansible_check_mode
+
+    - name: Verify passwordless sudo to root works for ansible user
+      ansible.builtin.command: sudo -n id -u
+      register: _bootstrap_verify_root
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Assert ansible user escalated to root (uid 0)
+      ansible.builtin.assert:
+        that:
+          - _bootstrap_verify_root.stdout | trim == "0"
+        fail_msg: "Passwordless sudo to root failed for ansible user."
+      when: not ansible_check_mode
+
+    - name: Verify passwordless sudo to regular user works for ansible user
+      ansible.builtin.command: "sudo -n -u {{ bootstrap_ansible_regular_user | default('hemen') }} id -un"
+      register: _bootstrap_verify_regular
+      changed_when: false
+      when:
+        - not ansible_check_mode
+        - (bootstrap_ansible_regular_user | default('hemen')) | length > 0
+
+    - name: Assert ansible user escalated to regular user
+      ansible.builtin.assert:
+        that:
+          - _bootstrap_verify_regular.stdout | trim == (bootstrap_ansible_regular_user | default('hemen'))
+        fail_msg: "Passwordless sudo to regular user failed for ansible user."
+      when:
+        - not ansible_check_mode
+        - (bootstrap_ansible_regular_user | default('hemen')) | length > 0

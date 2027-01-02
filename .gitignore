@@ -23,5 +23,6 @@ terraform.tfstate.d/
 *.tfvars.json
 !*.tfvars.json.example
 
-# All ansible collections
+# All ansible collections and local runtime cache
 ansible_collections/
+infra/ansible/.ansible/

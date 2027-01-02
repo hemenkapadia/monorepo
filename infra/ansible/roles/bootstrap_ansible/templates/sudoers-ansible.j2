@@ -1,0 +1,6 @@
+# Managed by Ansible (role: bootstrap_ansible)
+Defaults:{{ bootstrap_ansible_user }} !requiretty
+{{ bootstrap_ansible_user }} ALL=(root) NOPASSWD: ALL
+{% if bootstrap_ansible_regular_user | default('') | length > 0 %}
+{{ bootstrap_ansible_user }} ALL=({{ bootstrap_ansible_regular_user }}) NOPASSWD: ALL
+{% endif %}

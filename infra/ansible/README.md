@@ -1,99 +1,156 @@
 # Infrastructure Management using Ansible
 
-This directory contains the Ansible configuration to manage the homelab infrastructure.
+This directory contains the Ansible configuration, roles, and playbooks used to manage the homelab infrastructure.
 
-## High Level Overview
+## High-Level Overview
 
 The code in this directory manages:
 
 **Static Infrastructure**
-- 4 RaspberryPi Model 3b+ running latest DietPi
-- 2 Baremetal servers running Ubuntu server 24.04
+- 4 Raspberry Pi 3 Model B+ nodes (`rpi-node1`..`rpi-node4`) running DietPi v10.9.3 (Debian `trixie` ARM64)
+- 3 Supermicro baremetal servers (`dl12`, `dl14`, `dl15`) running Ubuntu Server 24.04.5 LTS
 
 **Dynamic Infrastructure**
-- KVM-based virtual machines running on the baremetal servers (Bridged/NAT networking)
-- KVM-based virtual machines running on the laptop (NAT networking)
+- KVM-based virtual machines running on the Supermicro servers (bridged / isolated NAT networking)
+- Local KVM-based development virtual machines
+
+## Directory Layout
+
+```text
+infra/ansible/
+├── ansible.cfg                 # Core Ansible settings, roles/collections paths, privilege escalation, SSH pipelining
+├── .ansible-lint.yml           # Enforced ansible-lint configuration (profile: basic)
+├── collections/
+│   └── requirements.yml        # Required Ansible Galaxy collections (ansible.posix)
+├── inventories/
+│   └── homelab/
+│       ├── group_vars/         # Shared & group variables (including bootstrap_ansible_allowed_ips)
+│       └── hosts.yml           # Static homelab inventory (rpi, supermicro, dietpi, kvm_hosts)
+├── playbooks/
+│   ├── bootstrap.yml           # Day-0 ansible user bootstrap + connectivity/sudo verification
+│   ├── homelab-base.yml        # Primary base infrastructure playbook
+│   └── chezmoi.yml             # User dotfiles lifecycle playbook
+└── roles/
+    ├── base/                   # Baseline OS packages & host configuration
+    ├── bootstrap_ansible/      # Hardened ansible service account, SSH restrictions & validated sudoers
+    ├── chezmoi/                # Dotfiles install/apply/cleanup
+    ├── kvm_domains/            # Dynamic KVM domain configuration
+    └── kvm_host/               # Supermicro KVM/libvirt host setup
+```
 
 ## Prerequisites
 
-The control node is a personal laptop, we will refer to as `control-laptop`. Ansibel is installed on the control-laptop and operates in the push mode to manage the Static and Dynamic infrastructure mentioned above.
+The control node is the primary workstation (`hemen-dell-3550`, `192.168.114.16`). Ansible runs locally in push mode against the managed hosts.
 
-### 1. Managed Node Pre-requisites
-Each node that is to be managed by Ansible must have the `ansible` user created and have the SSH keys added to the `authorized_keys` file. This is done by running the `bootstrap/bootstrap-ansible-user.yml` playbook, explained in detail in section 5 below.
+### 1. Managed Node Prerequisites
 
-However for the bootstrap process we need to have below pre-requisites on the managed node
-- ssh server (OpenSSH running)
-- an existing user with sudo access which is used to bootstrap the `ansible` user
-- python3 and pip3 installed for ansible to run
+Each managed node must be bootstrapped with the dedicated `ansible` service user before running operational playbooks (see Section 5 below). For Day-0 bootstrapping, each freshly installed node only needs:
 
-These are setup manually on the managed nodes and are not part of the bootstrap process.
+- OpenSSH server (`openssh-server`) running (do not use Dropbear on DietPi, as OpenSSH is required for SFTP and `authorized_keys` `from=` restrictions)
+- An existing local user (`hemen`) with `sudo` capability and key-based SSH login configured
 
-### 2. Install Ansible (on control-laptop)
-Follow the instructions in the [official Ansible documentation](https://docs.ansible.com/projects/ansible/latest/installation_guide/installation_distros.html#installing-ansible-on-ubuntu) to install Ansible on your control-laptop (which runs Ubuntu 24.04 in my case). 
+`python3`, `python3-apt`, `acl`, and `sudo` are checked and installed automatically by `playbooks/bootstrap.yml` (no `pip3` installation is required).
 
-### 3. Create SSH Keys (on control-laptop)
-Generate an SSH keypair on your control node (where you run Ansible from) if you haven't already. 
+### 2. Install Ansible & Required Collections (on Control Node)
+
+Follow the [official Ansible documentation](https://docs.ansible.com/projects/ansible/latest/installation_guide/installation_distros.html#installing-ansible-on-ubuntu) to install Ansible on Ubuntu 24.04, then install the required collections from `infra/ansible/`:
+
+```bash
+cd infra/ansible
+ansible-galaxy collection install -r collections/requirements.yml
+```
+
+### 3. Create SSH Keys for the `ansible` User (on Control Node)
+
+Generate a dedicated ED25519 SSH keypair on the control node if you have not already:
 
 ```bash
 mkdir -p ~/.ssh/ansible
-ssh-keygen -t ed25519 -f ~/.ssh/ansible/id_ed25519
+chmod 700 ~/.ssh/ansible
+ssh-keygen -t ed25519 -f ~/.ssh/ansible/id_ed25519 -C "ansible@hemen-dell-3550-2026-01"
 ```
 
-This will create `~/.ssh/ansible/id_ed25519` (private key) and `~/.ssh/ansible/id_ed25519.pub` (public key) in the `~/.ssh/ansible/` directory. The public key is added as the authorized key for the `ansible` user on all nodes.
+Keep `~/.ssh/ansible/id_ed25519.pub` as a standard public key without hand-edited inline options. The `bootstrap_ansible` role declaratively applies OpenSSH [authorized_keys restrictions](https://man.openbsd.org/OpenBSD-current/man8/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT) using `bootstrap_ansible_allowed_ips` (configured in `inventories/homelab/group_vars/all.yml`) and `bootstrap_ansible_key_restrictions`:
 
-The authorized key file format explains the setup of [options that can be used to add additional restrictions to the SSH connection](https://man.openbsd.org/OpenBSD-current/man8/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT)
+- `from="<allowed IPs>"`: restricts SSH access for `ansible` to the listed control-node IP(s)
+- `no-pty`: prevents interactive shell allocation
+- `no-agent-forwarding`, `no-X11-forwarding`, `no-port-forwarding`: disables SSH forwarding channels
+- `exclusive: true`: ensures no unmanaged keys remain in `/var/lib/ansible/.ssh/authorized_keys`
 
-Edit the public key `~/.ssh/ansible/id_ed25519.pub` and add the `from="comma separated list of IP addresses",no-pty,no-agent-forwarding,no-X11-forwarding` option to the beginning of the line. This will   
-- restrict the SSH connection for the `ansible` user from only the IP addresses specified in the list
-- `no-pty` option will prevent the user from running interactive commands
-- `no-agent-forwarding` and `no-X11-forwarding` options will prevent the user from forwarding agent and X11 connections.
+### 4. Verify the Ansible Inventory
 
-The `ansible` user will only be used to run Ansible playbooks on the managed nodes. It will be prevented from running any interactive commands on the managed nodes.
-
-### 4. Create Ansible inventory file (on control-laptop)
-Create an inventory file `hosts.yml` in the `infra/ansible/inventories/homelab` directory. This file will contain the list of all managed nodes. Example shown below:
+The homelab inventory lives at `infra/ansible/inventories/homelab/hosts.yml`:
 
 ```yaml
 all:
   children:
     supermicro:
       hosts:
+        dl12:
+          ansible_host: 192.168.114.37
         dl14:
-          ansible_host: 192.168.1.11  # Replace with actual IP
+          ansible_host: 192.168.114.36
+        dl15:
+          ansible_host: 192.168.114.35
     rpi:
       hosts:
         rpi-node1:
-          ansible_host: 192.168.1.20  # Replace with actual IP
-    dynamic:
-      hosts:
-        # Dynamic KVM hosts will be listed here
+          ansible_host: 192.168.114.31
+        rpi-node2:
+          ansible_host: 192.168.114.32
+        rpi-node3:
+          ansible_host: 192.168.114.33
+        rpi-node4:
+          ansible_host: 192.168.114.34
 ```
 
-### 5. Create Ansible User on the managed nodes
-On the control-laptop, run the `bootstrap/bootstrap-ansible-user.yml` playbook to create the `ansible` users on all the RPi nodes. The below example shows bootstraping the `ansible` user on the RPi nodes. The `--limit` option is used to limit the playbook to only run on all the RPi nodes, but can be used to limit to a specific node too using the node name, e.g. `--limit rpi-node1`.
+### 5. Bootstrap the `ansible` User on Managed Nodes
+
+Run `playbooks/bootstrap.yml` from `infra/ansible/`. Play 1 connects as `hemen` (using `bootstrap_connect_key`), validates OpenSSH, installs missing management packages (`python3-apt`, `acl`, `sudo`), creates the hardened `ansible` system user, installs the restricted SSH public key, and deploys an atomic `visudo`-validated `/etc/sudoers.d/90-ansible` file. Play 2 automatically reconnects as the `ansible` user using `~/.ssh/ansible/id_ed25519` and verifies SSH ping plus passwordless `sudo -n` to `root` and `hemen`.
+
+Always test a single node with `--check --diff` first if desired, then bootstrap each group:
 
 ```bash
-ansible-playbook -i inventories/homelab/hosts.yml \
-bootstrap/bootstrap-ansible-user.yml \
--e ansible_user=hemen \
--e ansible_ssh_private_key_file=~/.ssh/RPi/id_ed25519_hemen \
---limit rpi \
---ask-become-pass
+cd infra/ansible
+
+# Bootstrap all 4 Raspberry Pi nodes (or limit to a single host, e.g. --limit rpi-node1)
+ansible-playbook -i inventories/homelab/hosts.yml playbooks/bootstrap.yml \
+  -e bootstrap_connect_key=~/.ssh/RPi/id_ed25519_hemen \
+  --limit rpi \
+  --ask-become-pass
+
+# Bootstrap all 3 Supermicro nodes (dl12, dl14, dl15)
+ansible-playbook -i inventories/homelab/hosts.yml playbooks/bootstrap.yml \
+  -e bootstrap_connect_key=~/.ssh/supermicro/id_ed25519_hemen \
+  --limit supermicro \
+  --ask-become-pass
 ```
-Similary run the playbook for the supermicro nodes as well updating the limit to `supermicro` and the private key to the supermicro private key.
+
+Verify connectivity across the full inventory afterward:
+
+```bash
+ansible -i inventories/homelab/hosts.yml all -m ansible.builtin.ping
+```
+
+To re-run `playbooks/bootstrap.yml` later (for example, after rotating keys or updating `bootstrap_ansible_allowed_ips` in `group_vars/all.yml`), connect directly with the existing `ansible` account (no `--ask-become-pass` required):
+
+```bash
+ansible-playbook -i inventories/homelab/hosts.yml playbooks/bootstrap.yml \
+  -e bootstrap_connect_user=ansible \
+  -e bootstrap_connect_key=~/.ssh/ansible/id_ed25519
+```
 
 ### 6. Managing the Infrastructure
-After bootstrapping the nodes with the `ansible` user, use the playbooks located in the `playbooks/` directory to consistently configure and manage your homelab hosts.
 
-The `playbooks/homelab-base.yml` playbook is the primary entrypoint for your infrastructure configuration. It applies base configurations to all hosts, as well as role-specific configurations (like `kvm_host` for your Supermicro servers).
+After bootstrapping the nodes with the `ansible` user, use the playbooks in `playbooks/` to configure and manage the homelab hosts.
 
-To execute the site playbook across all managed nodes:
+`playbooks/homelab-base.yml` is the primary entrypoint for baseline infrastructure configuration. It applies `base` to all hosts and role-specific configurations (such as `kvm_host` for Supermicro servers):
 
 ```bash
 ansible-playbook -i inventories/homelab/hosts.yml playbooks/homelab-base.yml
 ```
 
-You can target specific groups or individual nodes using the `--limit` argument:
+Target specific groups or individual nodes with `--limit`:
 
 ```bash
 # Target only the Raspberry Pi cluster
@@ -107,17 +164,17 @@ ansible-playbook -i inventories/homelab/hosts.yml playbooks/homelab-base.yml --l
 ```
 
 #### User Environment & Dotfiles (Chezmoi Playbook)
-To set up your user environment across your managed nodes, use the `playbooks/chezmoi.yml` playbook. This playbook installs the `chezmoi` binary to the `~/.local/bin` directory and automatically initializes your dotfiles repository.
 
-To install, initiali  ze and apply the chezmoi profile, run the playbook with:
+To set up your user environment across managed nodes, use `playbooks/chezmoi.yml`. This installs the `chezmoi` binary into `~/.local/bin` and initializes/applies your dotfiles repository:
 
 ```bash
 ansible-playbook -i inventories/homelab/hosts.yml playbooks/chezmoi.yml
 ```
 
-To remove chezmoi, run the playbook with:
+To remove `chezmoi`:
 
 ```bash
 ansible-playbook -i inventories/homelab/hosts.yml playbooks/chezmoi.yml -e chezmoi_state=absent
 ```
-Use `--limit` option to limit the playbook to only run on specific nodes, e.g. `--limit rpi-node1` as explained above.
+
+Use `--limit` to target specific groups or nodes (for example, `--limit rpi-node1`).
