@@ -9,7 +9,7 @@ tags:
     - ansible
     - storage
 created_at: 2026-12-20T08:04:52Z
-updated_at: 2026-12-20T08:04:52Z
+updated_at: 2027-01-02T07:36:20Z
 parent: monorepo-iszd
 blocked_by:
     - monorepo-6df7
@@ -22,7 +22,7 @@ Design: docs/adr/0002-homelab-architecture.md, docs/specs/2026-12-19-homelab-inf
 Manage Samba and persistent mounting of the dedicated 5 TB external USB drive on `rpi-node1` via Ansible without touching the 32 GB OS USB drive or risking existing media data.
 
 ## Checklist
-- [ ] Create `infra/ansible/playbooks/roles/samba/` installing Debian `trixie` APT `samba`
+- [ ] Create `infra/ansible/roles/samba/` installing Debian `trixie` APT `samba`
 - [ ] Configure persistent mount using stable `UUID=`/`PARTUUID=` with `nofail,noatime`, strictly separated from the 32 GB OS USB drive (no formatting/partitioning tasks)
 - [ ] Configure Samba shares with explicit access controls and `nftables` LAN allow rules
 - [ ] Ensure `install`, `upgrade`, `disable`, and `uninstall` preserve all existing data on the 5 TB drive by default and validate with `ansible-lint`

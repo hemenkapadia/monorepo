@@ -6,6 +6,5 @@ profile: basic
 exclude_paths:
   - infra/ansible/collections/
   - collections/
-
-warn_list:
-  - all
+  - infra/ansible/.ansible/
+  - .ansible/

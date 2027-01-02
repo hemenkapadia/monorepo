@@ -1,0 +1,117 @@
+---
+- name: Check that openssh-server is installed on Debian/Ubuntu nodes
+  ansible.builtin.command: dpkg-query -W -f='${Status}' openssh-server
+  register: _bootstrap_ansible_openssh_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Ensure openssh-server is installed before configuring authorized_keys
+  ansible.builtin.assert:
+    that:
+      - "'install ok installed' in (_bootstrap_ansible_openssh_check.stdout | default(''))"
+    fail_msg: >-
+      openssh-server is not installed on {{ inventory_hostname }}.
+      Install OpenSSH (instead of Dropbear) before bootstrapping the ansible user.
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Ensure required Ansible management packages are installed
+  ansible.builtin.apt:
+    name: "{{ bootstrap_ansible_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Read ansible SSH public key from control node
+  ansible.builtin.set_fact:
+    _bootstrap_ansible_raw_pubkey: "{{ lookup('file', bootstrap_ansible_ssh_pubkey_path) | trim }}"
+
+- name: Normalize public key by stripping any leading authorized_keys options
+  ansible.builtin.set_fact:
+    _bootstrap_ansible_bare_pubkey: >-
+      {{
+        _bootstrap_ansible_raw_pubkey
+        | regex_replace(
+            '^.*?(ssh-(?:ed25519|rsa|dss)|ecdsa-sha2-nistp(?:256|384|521)|sk-(?:ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com)\s+',
+            '\1 '
+          )
+      }}
+
+- name: Validate extracted SSH public key format
+  ansible.builtin.assert:
+    that:
+      - >-
+        _bootstrap_ansible_bare_pubkey is match(
+          '^(ssh-(ed25519|rsa|dss)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com)\s+\S+'
+        )
+    fail_msg: >-
+      Could not parse a valid OpenSSH public key from {{ bootstrap_ansible_ssh_pubkey_path }}.
+
+- name: Build authorized_keys options list
+  ansible.builtin.set_fact:
+    _bootstrap_ansible_key_options_list: >-
+      {{
+        (
+          ['from="' ~ (bootstrap_ansible_allowed_ips | join(',')) ~ '"']
+          if (bootstrap_ansible_allowed_ips | length > 0)
+          else []
+        )
+        + (bootstrap_ansible_key_restrictions | default([]))
+      }}
+
+- name: Ensure ansible group exists
+  ansible.builtin.group:
+    name: "{{ bootstrap_ansible_group }}"
+    system: true
+    state: present
+
+- name: Create hardened ansible system user
+  ansible.builtin.user:
+    name: "{{ bootstrap_ansible_user }}"
+    group: "{{ bootstrap_ansible_group }}"
+    shell: "{{ bootstrap_ansible_shell }}"
+    home: "{{ bootstrap_ansible_home }}"
+    create_home: true
+    system: true
+    password: "*"
+    state: present
+
+- name: Harden ansible home directory permissions for OpenSSH StrictModes
+  ansible.builtin.file:
+    path: "{{ bootstrap_ansible_home }}"
+    state: directory
+    owner: "{{ bootstrap_ansible_user }}"
+    group: "{{ bootstrap_ansible_group }}"
+    mode: "0750"
+
+- name: Ensure .ssh directory exists for ansible user
+  ansible.builtin.file:
+    path: "{{ bootstrap_ansible_home }}/.ssh"
+    state: directory
+    owner: "{{ bootstrap_ansible_user }}"
+    group: "{{ bootstrap_ansible_group }}"
+    mode: "0700"
+
+- name: Configure authorized_keys for ansible user
+  ansible.posix.authorized_key:
+    user: "{{ bootstrap_ansible_user }}"
+    state: present
+    key: "{{ _bootstrap_ansible_bare_pubkey }}"
+    key_options: >-
+      {{
+        _bootstrap_ansible_key_options_list | join(',')
+        if (_bootstrap_ansible_key_options_list | length > 0)
+        else omit
+      }}
+    exclusive: "{{ bootstrap_ansible_exclusive_keys }}"
+
+- name: Deploy validated sudoers configuration for ansible user
+  ansible.builtin.template:
+    src: sudoers-ansible.j2
+    dest: "/etc/sudoers.d/90-{{ bootstrap_ansible_user }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s

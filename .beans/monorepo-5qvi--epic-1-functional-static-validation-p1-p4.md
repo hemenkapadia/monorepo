@@ -8,7 +8,7 @@ tags:
     - homelab
     - validation
 created_at: 2026-12-20T08:04:52Z
-updated_at: 2026-12-20T08:04:52Z
+updated_at: 2027-01-02T07:36:20Z
 parent: monorepo-iszd
 blocked_by:
     - monorepo-5kd0
@@ -17,6 +17,7 @@ blocked_by:
     - monorepo-6umi
     - monorepo-slm6
     - monorepo-8md0
+    - monorepo-3pqj
 ---
 
 Source: GitHub Issues #9, #10, #11, #12 (Parent Milestone #7)

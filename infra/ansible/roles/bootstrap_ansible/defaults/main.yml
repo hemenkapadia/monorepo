@@ -1,0 +1,18 @@
+---
+bootstrap_ansible_user: ansible
+bootstrap_ansible_group: ansible
+bootstrap_ansible_home: /var/lib/ansible
+bootstrap_ansible_shell: /bin/bash
+bootstrap_ansible_regular_user: hemen
+bootstrap_ansible_ssh_pubkey_path: "~/.ssh/ansible/id_ed25519.pub"
+bootstrap_ansible_allowed_ips: []
+bootstrap_ansible_key_restrictions:
+  - no-pty
+  - no-agent-forwarding
+  - no-X11-forwarding
+  - no-port-forwarding
+bootstrap_ansible_exclusive_keys: true
+bootstrap_ansible_packages:
+  - python3-apt
+  - acl
+  - sudo

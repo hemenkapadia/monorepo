@@ -22,7 +22,7 @@ This directory defines real homelab infrastructure (local/baremetal KVM virtuali
 ### Prohibited Without Explicit Human Execution / Approval
 - Do not run `./terraform-org-deploy.sh` autonomously; it selects or creates workspaces and runs `tofu apply`.
 - `tofu apply`, `tofu destroy`, `tofu import`, or any `tofu state` (or `terraform`) mutation
-- Live `ansible-playbook` runs (without `--check`) or `bootstrap/bootstrap-ansible-user.yml`
+- Live `ansible-playbook` runs (without `--check`) or `playbooks/bootstrap.yml`
 - Direct SSH commands that modify homelab nodes or hypervisors
 - Rotating, generating, or editing real SSH keys in `~/.ssh/`
 
